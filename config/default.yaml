@@ -1,0 +1,74 @@
+# Default configuration for synthetic data generation pipeline
+#
+# Override any parameter via CLI flags. For example:
+#   python scripts/generate.py --model-name-or-path meta-llama/Llama-3-8B-Instruct
+
+# --- Input Dataset ---
+input:
+  dataset_name: "simplescaling/s1K-1.1"
+  dataset_config: null        # Dataset subset (e.g., "wikitext-2-v1")
+  dataset_split: "train"
+  prompt_column: "question"   # Column containing the prompt text
+  prompt_template: null       # Optional template with [[DOCUMENT]] placeholder
+  system_prompt: null         # Optional system prompt
+  max_examples: -1            # -1 for all examples
+
+# --- Output ---
+output:
+  dataset_name: "s1K-1.1-synthetic"
+  private: true               # Whether the HF repo is private
+  output_dir: "data"          # Local directory for logs and checkpoints
+
+# --- Model & Inference Server ---
+inference:
+  server_type: "vllm"         # Options: vllm, sglang, endpoint, custom, dummy
+  model_name_or_path: "Qwen/Qwen3-0.6B"
+  model_revision: "main"
+  model_max_context: 32768
+  trust_remote_code: false
+
+# --- Parallelism ---
+parallelism:
+  tp: 1                       # Tensor parallelism
+  pp: 1                       # Pipeline parallelism
+  dp: 1                       # Data parallelism
+  nodes_per_task: 1           # Nodes per Slurm task
+
+# --- Server Tuning ---
+server:
+  max_concurrent_generations: 500
+  max_concurrent_documents: 500
+  max_num_seqs: 256
+  max_num_batched_tokens: 8192
+  gpu_memory_utilization: 0.9
+  block_size: 16
+  optimization_level: 3       # 0=fast startup, 3=best throughput
+  metric_interval: 120
+
+# --- Generation Parameters ---
+generation:
+  temperature: null            # null = use model default
+  top_k: null                  # null = use model default
+  top_p: null                  # null = use model default
+  max_tokens: 16384
+  seed: null                   # Set for reproducible generation
+  rollouts_per_document: 1
+
+# --- Processing ---
+processing:
+  examples_per_chunk: 500      # Documents per checkpoint chunk
+  tasks: 10                    # Number of parallel tasks
+  workers: 10                  # Number of concurrent workers
+  local_execution: false       # Set true for single-machine execution
+
+# --- Slurm (ignored in local mode) ---
+slurm:
+  job_name: "synth"
+  time: "12:00:00"
+  qos: "low"
+  reservation: null
+
+# --- Monitoring ---
+monitoring:
+  enable: false                # Enable progress monitoring (Slurm only)
+  benchmark_mode: false        # Skip output writing for benchmarking
